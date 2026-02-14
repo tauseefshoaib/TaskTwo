@@ -1,10 +1,9 @@
 import {configureStore} from '@reduxjs/toolkit';
-
-const appReducer = (state = {}) => state;
+import {todosReducer} from './todosSlice';
 
 export const store = configureStore({
   reducer: {
-    app: appReducer,
+    todos: todosReducer,
   },
 });
 
