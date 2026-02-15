@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AddTodoBar } from '../components/AddTodoBar';
 import { TodoItem } from '../components/TodoItem';
@@ -89,7 +89,7 @@ export function TodoScreen() {
     };
   }, [undoState]);
 
-  const handleAddTodo = () => {
+  const handleAddTodo = useCallback(() => {
     const trimmedTitle = newTodoTitle.trim();
     if (!trimmedTitle) {
       return;
@@ -97,13 +97,13 @@ export function TodoScreen() {
 
     dispatch(addTodo(trimmedTitle));
     setNewTodoTitle('');
-  };
+  }, [dispatch, newTodoTitle]);
 
-  const handleToggleTodo = (id: string) => {
+  const handleToggleTodo = useCallback((id: string) => {
     dispatch(toggleTodo(id));
-  };
+  }, [dispatch]);
 
-  const handleDeleteTodo = (id: string) => {
+  const handleDeleteTodo = useCallback((id: string) => {
     const todoIndex = todos.findIndex(item => item.id === id);
     if (todoIndex === -1) {
       return;
@@ -115,24 +115,38 @@ export function TodoScreen() {
       todo: todoToDelete,
       index: todoIndex,
     });
-  };
+  }, [dispatch, todos]);
 
-  const handleUndoDelete = () => {
+  const handleUndoDelete = useCallback(() => {
     if (!undoState) {
       return;
     }
 
     dispatch(restoreTodo(undoState));
     setUndoState(null);
-  };
+  }, [dispatch, undoState]);
 
-  const handleSaveEditTodo = (id: string, title: string) => {
+  const handleSaveEditTodo = useCallback((id: string, title: string) => {
     if (!title.trim()) {
       return;
     }
 
     dispatch(editTodo({ id, title }));
-  };
+  }, [dispatch]);
+
+  const keyExtractor = useCallback((item: Todo) => item.id, []);
+
+  const renderTodoItem = useCallback(
+    ({ item }: { item: Todo }) => (
+      <TodoItem
+        todo={item}
+        onToggle={handleToggleTodo}
+        onDelete={handleDeleteTodo}
+        onSaveEdit={handleSaveEditTodo}
+      />
+    ),
+    [handleDeleteTodo, handleSaveEditTodo, handleToggleTodo],
+  );
 
   return (
     <View style={styles.container}>
@@ -163,18 +177,11 @@ export function TodoScreen() {
 
       <FlatList
         data={todos}
-        keyExtractor={item => item.id}
+        keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => (
-          <TodoItem
-            todo={item}
-            onToggle={handleToggleTodo}
-            onDelete={handleDeleteTodo}
-            onSaveEdit={handleSaveEditTodo}
-          />
-        )}
+        renderItem={renderTodoItem}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>No todos yet</Text>

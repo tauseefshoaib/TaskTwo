@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Todo } from '../store/todosSlice';
 
@@ -9,7 +9,7 @@ type TodoItemProps = {
   onSaveEdit: (id: string, title: string) => void;
 };
 
-export function TodoItem({
+function TodoItemComponent({
   todo,
   onToggle,
   onDelete,
@@ -89,6 +89,8 @@ export function TodoItem({
     </View>
   );
 }
+
+export const TodoItem = memo(TodoItemComponent);
 
 const styles = StyleSheet.create({
   card: {
