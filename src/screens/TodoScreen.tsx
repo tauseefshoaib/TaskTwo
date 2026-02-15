@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { AddTodoBar } from '../components/AddTodoBar';
 import { TodoItem } from '../components/TodoItem';
+import { TodoProgress } from '../components/TodoProgress';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   addTodo,
@@ -10,6 +11,9 @@ import {
   editTodo,
   hydrateTodos,
   markTodosHydrated,
+  selectCompletedTodosCount,
+  selectCompletionRatio,
+  selectTotalTodosCount,
   selectTodos,
   selectTodosHydrated,
   toggleTodo,
@@ -21,6 +25,9 @@ export function TodoScreen() {
   const [newTodoTitle, setNewTodoTitle] = useState('');
   const todos = useAppSelector(selectTodos);
   const todosHydrated = useAppSelector(selectTodosHydrated);
+  const totalTodosCount = useAppSelector(selectTotalTodosCount);
+  const completedTodosCount = useAppSelector(selectCompletedTodosCount);
+  const completionRatio = useAppSelector(selectCompletionRatio);
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -95,6 +102,12 @@ export function TodoScreen() {
         onSubmit={handleAddTodo}
       />
 
+      <TodoProgress
+        completedCount={completedTodosCount}
+        totalCount={totalTodosCount}
+        completionRatio={completionRatio}
+      />
+
       <FlatList
         data={todos}
         keyExtractor={item => item.id}
@@ -134,7 +147,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     gap: 10,
-    marginTop: 16,
+    marginTop: 14,
     paddingBottom: 24,
     flexGrow: 1,
   },

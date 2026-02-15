@@ -1,4 +1,4 @@
-import {createSlice, nanoid, type PayloadAction} from '@reduxjs/toolkit';
+import {createSelector, createSlice, nanoid, type PayloadAction} from '@reduxjs/toolkit';
 import type {RootState} from './store';
 
 export type Todo = {
@@ -93,3 +93,21 @@ export const todosReducer = todosSlice.reducer;
 
 export const selectTodos = (state: RootState) => state.todos.items;
 export const selectTodosHydrated = (state: RootState) => state.todos.hydrated;
+
+export const selectTotalTodosCount = createSelector([selectTodos], todos => todos.length);
+
+export const selectCompletedTodosCount = createSelector(
+  [selectTodos],
+  todos => todos.filter(todo => todo.completed).length,
+);
+
+export const selectCompletionRatio = createSelector(
+  [selectCompletedTodosCount, selectTotalTodosCount],
+  (completedCount, totalCount) => {
+    if (totalCount === 0) {
+      return 0;
+    }
+
+    return completedCount / totalCount;
+  },
+);
