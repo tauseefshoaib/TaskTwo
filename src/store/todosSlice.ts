@@ -11,10 +11,12 @@ export type Todo = {
 
 type TodosState = {
   items: Todo[];
+  hydrated: boolean;
 };
 
 const initialState: TodosState = {
   items: [],
+  hydrated: false,
 };
 
 const todosSlice = createSlice({
@@ -69,10 +71,25 @@ const todosSlice = createSlice({
     deleteTodo: (state, action: PayloadAction<string>) => {
       state.items = state.items.filter(todo => todo.id !== action.payload);
     },
+    hydrateTodos: (state, action: PayloadAction<Todo[]>) => {
+      state.items = action.payload;
+      state.hydrated = true;
+    },
+    markTodosHydrated: state => {
+      state.hydrated = true;
+    },
   },
 });
 
-export const {addTodo, editTodo, toggleTodo, deleteTodo} = todosSlice.actions;
+export const {
+  addTodo,
+  editTodo,
+  toggleTodo,
+  deleteTodo,
+  hydrateTodos,
+  markTodosHydrated,
+} = todosSlice.actions;
 export const todosReducer = todosSlice.reducer;
 
 export const selectTodos = (state: RootState) => state.todos.items;
+export const selectTodosHydrated = (state: RootState) => state.todos.hydrated;
