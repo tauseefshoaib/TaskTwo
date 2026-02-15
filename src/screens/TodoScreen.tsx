@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AddTodoBar } from '../components/AddTodoBar';
 import { TodoItem } from '../components/TodoItem';
 import { TodoProgress } from '../components/TodoProgress';
@@ -11,18 +11,27 @@ import {
   editTodo,
   hydrateTodos,
   markTodosHydrated,
+  restoreTodo,
   selectCompletedTodosCount,
   selectCompletionRatio,
   selectTotalTodosCount,
   selectTodos,
   selectTodosHydrated,
+  type Todo,
   toggleTodo,
 } from '../store/todosSlice';
 
+type UndoState = {
+  todo: Todo;
+  index: number;
+};
+
 const TODOS_STORAGE_KEY = '@offline_todos';
+const UNDO_TIMEOUT_MS = 2000;
 
 export function TodoScreen() {
   const [newTodoTitle, setNewTodoTitle] = useState('');
+  const [undoState, setUndoState] = useState<UndoState | null>(null);
   const todos = useAppSelector(selectTodos);
   const todosHydrated = useAppSelector(selectTodosHydrated);
   const totalTodosCount = useAppSelector(selectTotalTodosCount);
@@ -66,6 +75,20 @@ export function TodoScreen() {
     );
   }, [todos, todosHydrated]);
 
+  useEffect(() => {
+    if (!undoState) {
+      return;
+    }
+
+    const timeoutId = setTimeout(() => {
+      setUndoState(null);
+    }, UNDO_TIMEOUT_MS);
+
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  }, [undoState]);
+
   const handleAddTodo = () => {
     const trimmedTitle = newTodoTitle.trim();
     if (!trimmedTitle) {
@@ -81,7 +104,26 @@ export function TodoScreen() {
   };
 
   const handleDeleteTodo = (id: string) => {
+    const todoIndex = todos.findIndex(item => item.id === id);
+    if (todoIndex === -1) {
+      return;
+    }
+
+    const todoToDelete = todos[todoIndex];
     dispatch(deleteTodo(id));
+    setUndoState({
+      todo: todoToDelete,
+      index: todoIndex,
+    });
+  };
+
+  const handleUndoDelete = () => {
+    if (!undoState) {
+      return;
+    }
+
+    dispatch(restoreTodo(undoState));
+    setUndoState(null);
   };
 
   const handleSaveEditTodo = (id: string, title: string) => {
@@ -107,6 +149,17 @@ export function TodoScreen() {
         totalCount={totalTodosCount}
         completionRatio={completionRatio}
       />
+
+      {undoState ? (
+        <View style={styles.undoBanner}>
+          <Text style={styles.undoText} numberOfLines={1}>
+            Deleted "{undoState.todo.title}"
+          </Text>
+          <Pressable onPress={handleUndoDelete} style={styles.undoButton}>
+            <Text style={styles.undoButtonText}>Undo</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <FlatList
         data={todos}
@@ -147,9 +200,36 @@ const styles = StyleSheet.create({
   },
   listContent: {
     gap: 10,
-    marginTop: 14,
+    marginTop: 12,
     paddingBottom: 24,
     flexGrow: 1,
+  },
+  undoBanner: {
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: '#101828',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  undoText: {
+    flex: 1,
+    color: '#F9FAFB',
+    fontSize: 13,
+  },
+  undoButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#1D2939',
+  },
+  undoButtonText: {
+    color: '#93C5FD',
+    fontWeight: '700',
+    fontSize: 13,
   },
   emptyContainer: {
     marginTop: 72,

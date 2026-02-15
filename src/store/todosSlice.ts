@@ -71,10 +71,24 @@ const todosSlice = createSlice({
     deleteTodo: (state, action: PayloadAction<string>) => {
       state.items = state.items.filter(todo => todo.id !== action.payload);
     },
+
+    restoreTodo: (
+      state,
+      action: PayloadAction<{
+        todo: Todo;
+        index: number;
+      }>,
+    ) => {
+      const {todo, index} = action.payload;
+      const boundedIndex = Math.max(0, Math.min(index, state.items.length));
+      state.items.splice(boundedIndex, 0, todo);
+    },
+
     hydrateTodos: (state, action: PayloadAction<Todo[]>) => {
       state.items = action.payload;
       state.hydrated = true;
     },
+    
     markTodosHydrated: state => {
       state.hydrated = true;
     },
@@ -86,6 +100,7 @@ export const {
   editTodo,
   toggleTodo,
   deleteTodo,
+  restoreTodo,
   hydrateTodos,
   markTodosHydrated,
 } = todosSlice.actions;
